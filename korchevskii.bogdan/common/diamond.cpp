@@ -21,6 +21,11 @@ korchevskii::Diamond::Diamond(point_t pos, double horizontal_diagonal, double ve
   }
 }
 
+korchevskii::Shape* korchevskii::Diamond::clone() const
+{
+  return new Diamond(*this);
+}
+
 double korchevskii::Diamond::getArea() const noexcept
 {
   constexpr double half = 0.5;

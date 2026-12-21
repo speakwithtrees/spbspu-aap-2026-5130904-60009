@@ -20,6 +20,11 @@ korchevskii::Rectangle::Rectangle(point_t pos, double width, double height):
   }
 }
 
+korchevskii::Shape* korchevskii::Rectangle::clone() const
+{
+  return new Rectangle(*this);
+}
+
 double korchevskii::Rectangle::getArea() const noexcept
 {
   return width_ * height_;

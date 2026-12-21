@@ -10,6 +10,7 @@ namespace korchevskii
   {
   public:
     Diamond(point_t pos, double horizontal_diagonal, double vertical_diagonal);
+    Shape* clone() const override;
     double getArea() const noexcept override;
     rectangle_t getFrameRect() const noexcept override;
     void move(point_t pos) noexcept override;

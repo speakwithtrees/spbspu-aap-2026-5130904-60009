@@ -35,6 +35,11 @@ korchevskii::Regular::Regular(point_t pos, double vertex_count, double radius, d
   angle_ = std::remainder(angle_, full_turn);
 }
 
+korchevskii::Shape* korchevskii::Regular::clone() const
+{
+  return new Regular(*this);
+}
+
 double korchevskii::Regular::getArea() const noexcept
 {
   const double angle_step = full_turn / vertex_count_;

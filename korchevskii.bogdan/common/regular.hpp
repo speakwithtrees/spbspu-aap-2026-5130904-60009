@@ -10,6 +10,7 @@ namespace korchevskii
   {
   public:
     Regular(point_t pos, double vertex_count, double radius, double angle);
+    Shape* clone() const override;
     double getArea() const noexcept override;
     rectangle_t getFrameRect() const noexcept override;
     void move(point_t pos) noexcept override;
