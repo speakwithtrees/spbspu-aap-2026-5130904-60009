@@ -1,108 +1,13 @@
-#include <cctype>
-#include <cmath>
 #include <cstddef>
-#include <iomanip>
+#include <exception>
 #include <iostream>
-#include <stdexcept>
 
-#include "../common/base-types.hpp"
-#include "../common/diamond.hpp"
-#include "../common/rectangle.hpp"
-#include "../common/regular.hpp"
-#include "../common/shape.hpp"
-
-namespace korchevskii
-{
-  constexpr int success = 0;
-  constexpr int input_error = 1;
-  constexpr int output_error = 2;
-
-  constexpr int precision = 10;
-
-  static void printFrame(const rectangle_t& frame);
-  static void printShapes(const Shape* const* shapes, const char* const* names, std::size_t count);
-  static void scaleShapes(Shape* const* shapes, std::size_t count, point_t pivot, double coefficient);
-}
-
-void korchevskii::printFrame(const rectangle_t& frame)
-{
-  std::cout << frame.width << ' ' << frame.height << ' ' << frame.pos.x << ' ' << frame.pos.y << '\n';
-}
-
-void korchevskii::printShapes(const Shape* const* shapes, const char* const* names, std::size_t count)
-{
-  constexpr double half = 0.5;
-  const point_t reference = shapes[0]->getFrameRect().pos;
-  double left = 0.0;
-  double right = 0.0;
-  double bottom = 0.0;
-  double top = 0.0;
-  double total_area = 0.0;
-
-  for (std::size_t i = 0; i < count; ++i)
-  {
-    const double area = shapes[i]->getArea();
-    const rectangle_t frame = shapes[i]->getFrameRect();
-    const double x = frame.pos.x - reference.x;
-    const double y = frame.pos.y - reference.y;
-    const double half_width = frame.width * half;
-    const double half_height = frame.height * half;
-
-    total_area += area;
-    left = std::fmin(left, x - half_width);
-    right = std::fmax(right, x + half_width);
-    bottom = std::fmin(bottom, y - half_height);
-    top = std::fmax(top, y + half_height);
-
-    if (!std::isfinite(total_area) || !std::isfinite(frame.width) || !std::isfinite(frame.height)
-        || !std::isfinite(frame.pos.x) || !std::isfinite(frame.pos.y))
-    {
-      throw std::overflow_error("Shape geometry is outside the double range");
-    }
-    std::cout << names[i] << ": area = " << area << ", frame = ";
-    printFrame(frame);
-  }
-
-  const double width = right - left;
-  const double height = top - bottom;
-  const point_t center{reference.x + (left * half + right * half), reference.y + (bottom * half + top * half)};
-  if (!std::isfinite(width) || !std::isfinite(height) || !std::isfinite(center.x) || !std::isfinite(center.y))
-  {
-    throw std::overflow_error("Combined frame is outside the double range");
-  }
-  std::cout << "Total area = " << total_area << '\n';
-  std::cout << "Combined frame = ";
-  printFrame({width, height, center});
-}
-
-void korchevskii::scaleShapes(Shape* const* shapes, std::size_t count, point_t pivot, double coefficient)
-{
-  constexpr double identity_scale = 1.0;
-  if (coefficient == identity_scale)
-  {
-    return;
-  }
-
-  for (std::size_t i = 0; i < count; ++i)
-  {
-    Shape& shape = *shapes[i];
-    const point_t frame_center = shape.getFrameRect().pos;
-    shape.move({0.0, 0.0});
-
-    const point_t frame_offset = shape.getFrameRect().pos;
-    const point_t center{frame_center.x - frame_offset.x, frame_center.y - frame_offset.y};
-    const point_t scaled_center{
-        std::fma(coefficient, center.x - pivot.x, pivot.x),
-        std::fma(coefficient, center.y - pivot.y, pivot.y),
-    };
-    if (!std::isfinite(scaled_center.x) || !std::isfinite(scaled_center.y))
-    {
-      throw std::overflow_error("Scaled center is outside the double range");
-    }
-    shape.scale(coefficient);
-    shape.move(scaled_center.x, scaled_center.y);
-  }
-}
+#include <base-types.hpp>
+#include <demo.hpp>
+#include <diamond.hpp>
+#include <rectangle.hpp>
+#include <regular.hpp>
+#include <shape.hpp>
 
 int main()
 {
@@ -141,43 +46,15 @@ int main()
         "Regular 2",
     };
 
-    std::cout << std::setprecision(korchevskii::precision);
-    std::cout << "Frame values: width height center_x center_y\n";
-    std::cout << "Before scaling\n";
-    korchevskii::printShapes(shapes, names, shape_count);
-
-    korchevskii::point_t pivot{};
-    double coefficient = 0.0;
-    if (!(std::cin >> pivot.x >> pivot.y >> coefficient) || !std::isfinite(pivot.x) || !std::isfinite(pivot.y)
-        || !std::isfinite(coefficient) || (coefficient <= 0.0))
+    const auto get_shape = [&shapes](std::size_t index) -> korchevskii::Shape&
     {
-      std::cerr << "Expected finite coordinates and a positive scale coefficient\n";
-      return korchevskii::input_error;
-    }
-    if (!std::cin.eof() && (std::isspace(std::cin.peek()) == 0))
-    {
-      std::cerr << "Invalid scale coefficient\n";
-      return korchevskii::input_error;
-    }
-
-    korchevskii::scaleShapes(shapes, shape_count, pivot, coefficient);
-    std::cout << "After scaling\n";
-    korchevskii::printShapes(shapes, names, shape_count);
-    if (!std::cout.flush())
-    {
-      std::cerr << "Output error\n";
-      return korchevskii::output_error;
-    }
+      return *shapes[index];
+    };
+    return korchevskii::runDemo(get_shape, names, shape_count);
   }
-  catch (const std::invalid_argument& error)
+  catch (const std::exception& error)
   {
     std::cerr << error.what() << '\n';
-    return korchevskii::input_error;
+    return 1;
   }
-  catch (const std::overflow_error& error)
-  {
-    std::cerr << error.what() << '\n';
-    return korchevskii::input_error;
-  }
-  return korchevskii::success;
 }
